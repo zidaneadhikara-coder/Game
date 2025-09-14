@@ -1,256 +1,191 @@
-<!doctype html>
-
-<html lang="en">
+<!DOCTYPE html><html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Catch My Love</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buat adek.</title≥
   <style>
-    :root{--bg:#fff7fb;--accent:#ff6fa3;--soft:#ffdbe7}
-    *{box-sizing:border-box}
-    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px}
-    h1{margin:0;color:#333;font-size:20px}
-    #gameWrap{width:100%;max-width:420px;background:linear-gradient(180deg,#fff 0%,#fff0f6 100%);border-radius:16px;padding:12px;box-shadow:0 8px 24px rgba(255,95,150,0.12)}
-    canvas{display:block;width:100%;height:520px;border-radius:12px;background:linear-gradient(180deg,#fef6fb 0%,#fff 100%);touch-action:none}
-    .hud{display:flex;justify-content:space-between;align-items:center;padding:8px 4px}
-    .hud .score{font-weight:700;color:var(--accent)}
-    .controls{display:flex;gap:8px;justify-content:center;padding:6px}
-    .btn{background:var(--soft);border:0;padding:10px 14px;border-radius:10px;font-weight:700}
-    .small{font-size:12px;color:#666;text-align:center;padding:6px}
-    /* modal */
-    .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.32);visibility:hidden;opacity:0;transition:opacity .18s, visibility .18s}
-    .modal.show{visibility:visible;opacity:1}
-    .card{background:white;border-radius:12px;padding:18px;max-width:400px;text-align:center;box-shadow:0 12px 36px rgba(0,0,0,0.18)}
-    .card h2{margin:0 0 8px}
-    .confetti{font-size:28px;margin-bottom:8px}
-    .playAgain{margin-top:10px;padding:10px 14px;border-radius:10px;border:0;background:var(--accent);color:white;font-weight:700}
-    footer{font-size:12px;color:#555}
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: linear-gradient(to top right, #ffe6f0, #e6f7ff);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-family: 'Comic Sans MS', 'Cute Font', cursive;
+    }canvas {
+  border: 3px solid #ff99cc;
+  border-radius: 20px;
+  background: #fffafc;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+}
+
+#messageBox {
+  display: none;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #fff0f6;
+  border: 2px solid #ff99cc;
+  border-radius: 20px;
+  padding: 30px;
+  text-align: center;
+  font-size: 1.5em;
+  color: #cc3366;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+}
+
+#btnLeft, #btnRight {
+  position: absolute;
+  bottom: 20px;
+  width: 80px;
+  height: 80px;
+  background: #ffccf2;
+  border: 2px solid #ff99cc;
+  border-radius: 50%;
+  font-size: 2em;
+  color: #cc3366;
+  font-family: 'Comic Sans MS', cursive;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+#btnLeft { left: 20px; }
+#btnRight { right: 20px; }
+
   </style>
 </head>
 <body>
-  <h1>Tangkap-menangkap hati aku.</h1>
-  <div id="gameWrap">
-    <div class="hud">
-      <div class="score">Score: <span id="score">0</span></div>
-      <div class="lives">Misses: <span id="misses">0</span>/5</div>
-    </div>
-    <canvas id="c" width="420" height="520"></canvas>
-    <div class="controls">
-      <button id="left" class="btn">◀</button>
-      <button id="down" class="btn">Catch</button>
-      <button id="right" class="btn">▶</button>
-    </div>
-    <div class="small">Use arrow keys or buttons. Catch hearts, avoid raindrops. Reach 15 hearts to unlock the surprise message ✨</div>
-  </div>  <div id="winModal" class="modal">
-    <div class="card">
-      <div class="confetti">🎉</div>
-      <h2>Mantap, adek bisa nangkep semua heartsnya.</h2>
-      <p id="surpriseText">Cepat sembuh, adek. Jangan galau terus.</p>
-      <button id="again" class="playAgain">Play again</button>
-    </div>
-  </div>  <footer>Tip: you can edit the message in the HTML if you want to change it later.</footer><script>
-// ---------- Configuration ----------
-const TARGET_SCORE = 15; // hearts to win
-const MAX_MISSES = 5; // game over after this many misses
-const SURPRISE_MESSAGE = `Cepat sembuh, adek. Jangan galau terus.`;
-// ----------------------------------
+  <canvas id="gameCanvas" width="400" height="600"></canvas>
+  <div id="messageBox">Cepat sembuh, adek. Jangan galau terus.</div>
+  <button id="btnLeft">⟵</button>
+  <button id="btnRight">⟶</button>  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const messageBox = document.getElementById("messageBox");
+    const btnLeft = document.getElementById("btnLeft");
+    const btnRight = document.getElementById("btnRight");
 
-document.getElementById('surpriseText').innerHTML = SURPRISE_MESSAGE;
+    let player = { x: canvas.width/2 - 20, y: canvas.height - 40, width: 40, height: 40, speed: 6 };
+    let items = [];
+    let score = 0;
+    let misses = 0;
+    let gameOver = false;
 
-const canvas = document.getElementById('c');
-const ctx = canvas.getContext('2d');
-let W = canvas.width, H = canvas.height;
+    function drawPlayer() {
+      ctx.fillStyle = "#ff6699";
+      ctx.beginPath();
+      ctx.arc(player.x + player.width/2, player.y + player.height/2, 20, 0, Math.PI*2);
+      ctx.fill();
+    }
 
-// scale for crispness on high-DPI
-function fixDPI(){
-  const dpr = window.devicePixelRatio || 1;
-  canvas.width = W * dpr;
-  canvas.height = H * dpr;
-  canvas.style.width = W + 'px';
-  canvas.style.height = H + 'px';
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-}
-fixDPI();
+    function drawItem(item) {
+      if(item.type === "heart") {
+        ctx.fillStyle = "#ff3366";
+        ctx.beginPath();
+        ctx.moveTo(item.x, item.y);
+        ctx.arc(item.x - 5, item.y, 7, 0, Math.PI*2);
+        ctx.arc(item.x + 5, item.y, 7, 0, Math.PI*2);
+        ctx.lineTo(item.x, item.y + 10);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = "#6699ff";
+        ctx.beginPath();
+        ctx.arc(item.x, item.y, 8, 0, Math.PI*2);
+        ctx.fill();
+      }
+    }
 
-let score=0, misses=0;
-let player = {x: W/2 - 28, y: H-72, w:56, h:56, speed:6};
-let keys = {};
-let objects = [];
-let spawnTimer=0;
-let gameOver=false;
-let gameWon=false;
+    function updateItems() {
+      if(Math.random() < 0.03) {
+        let type = Math.random() < 0.8 ? "heart" : "raindrop";
+        items.push({ x: Math.random()*canvas.width, y: -10, type });
+      }
+      items.forEach(item => item.y += 3);
+      items = items.filter(item => item.y < canvas.height + 20);
+    }
 
-function rand(min,max){return Math.random()*(max-min)+min}
-
-function spawnHeart(){
-  const kind = Math.random() < 0.15 ? 'rain' : 'heart'; // 15% chance rain
-  const x = rand(24, W-24);
-  const speed = rand(1.6,3.2) + Math.min(3, score*0.06);
-  objects.push({x, y:-30, r:20, kind, speed});
-}
-
-function update(){
-  if(gameOver || gameWon) return;
-  // player movement
-  if(keys['ArrowLeft'] || keys['a']) player.x -= player.speed;
-  if(keys['ArrowRight'] || keys['d']) player.x += player.speed;
-  player.x = Math.max(6, Math.min(W - player.w - 6, player.x));
-
-  // spawn
-  spawnTimer += 1;
-  if(spawnTimer > Math.max(18, 60 - Math.min(40, score))) { spawnHeart(); spawnTimer=0; }
-
-  // update objects
-  for(let i = objects.length-1; i>=0; i--){
-    const o = objects[i];
-    o.y += o.speed;
-    // check catch
-    if(o.y + o.r/2 > player.y && o.y - o.r/2 < player.y + player.h){
-      if(o.x > player.x - 8 && o.x < player.x + player.w + 8){
-        // caught
-        if(o.kind === 'heart'){
-          score += 1;
-          document.getElementById('score').textContent = score;
-          spawnPop(o.x, o.y, '+1');
-        } else {
-          misses += 1;
-          document.getElementById('misses').textContent = misses;
-          spawnPop(o.x, o.y, '-1');
+    function detectCollision() {
+      items.forEach((item, i) => {
+        if(item.x > player.x && item.x < player.x + player.width && item.y > player.y && item.y < player.y + player.height) {
+          if(item.type === "heart") score++;
+          else misses++;
+          items.splice(i, 1);
         }
-        objects.splice(i,1);
-        continue;
+      });
+    }
+
+    function drawScore() {
+      ctx.fillStyle = "#cc0066";
+      ctx.font = "20px Comic Sans MS";
+      ctx.fillText("Hearts: " + score, 10, 25);
+      ctx.fillText("Misses: " + misses, 10, 50);
+    }
+
+    function gameLoop() {
+      if(gameOver) return;
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      drawPlayer();
+      items.forEach(drawItem);
+      updateItems();
+      detectCollision();
+      drawScore();
+
+      if(score >= 15) {
+        showMessage();
+        gameOver = true;
+      }
+      requestAnimationFrame(gameLoop);
+    }
+
+    function showMessage() {
+      messageBox.style.display = "block";
+      createConfetti();
+    }
+
+    let leftPressed = false;
+    let rightPressed = false;
+    document.addEventListener("keydown", e => {
+      if(e.key === "ArrowLeft") leftPressed = true;
+      if(e.key === "ArrowRight") rightPressed = true;
+    });
+    document.addEventListener("keyup", e => {
+      if(e.key === "ArrowLeft") leftPressed = false;
+      if(e.key === "ArrowRight") rightPressed = false;
+    });
+
+    btnLeft.addEventListener("mousedown", () => leftPressed = true);
+    btnLeft.addEventListener("mouseup", () => leftPressed = false);
+    btnRight.addEventListener("mousedown", () => rightPressed = true);
+    btnRight.addEventListener("mouseup", () => rightPressed = false);
+
+    function movePlayer() {
+      if(leftPressed && player.x > 0) player.x -= player.speed;
+      if(rightPressed && player.x + player.width < canvas.width) player.x += player.speed;
+      requestAnimationFrame(movePlayer);
+    }
+
+    function createConfetti() {
+      for(let i=0; i<100; i++) {
+        const conf = document.createElement("div");
+        conf.style.position = "absolute";
+        conf.style.left = Math.random()*100 + "%";
+        conf.style.top = "-10px";
+        conf.style.width = conf.style.height = "8px";
+        conf.style.background = ["#ff99cc", "#ffccf2", "#ccf2ff"][Math.floor(Math.random()*3)];
+        conf.style.borderRadius = "50%";
+        conf.style.opacity = "0.9";
+        conf.style.animation = `fall ${2+Math.random()*3}s linear forwards`;
+        document.body.appendChild(conf);
+        setTimeout(()=>conf.remove(), 5000);
       }
     }
-    // off screen
-    if(o.y - o.r > H){
-      if(o.kind === 'heart'){
-        misses += 1;
-        document.getElementById('misses').textContent = misses;
-      }
-      objects.splice(i,1);
-    }
-  }
 
-  if(misses >= MAX_MISSES){ gameOver = true; showGameOver(); }
-  if(score >= TARGET_SCORE){ gameWon = true; showWin(); }
-}
+    const style = document.createElement('style');
+    style.innerHTML = `@keyframes fall { to { transform: translateY(100vh); opacity: 0; } }`;
+    document.head.appendChild(style);
 
-let pops = [];
-function spawnPop(x,y,text){pops.push({x,y,text,life:60});}
-
-function drawPlayer(){
-  ctx.save();
-  ctx.fillStyle = '#ffb6d6';
-  roundRect(ctx, player.x, player.y, player.w, player.h, 12);
-  ctx.fill();
-  ctx.fillStyle='#fff';
-  ctx.fillRect(player.x+8, player.y+12, player.w-16, 20);
-  ctx.fillStyle='#6b3';
-  ctx.font='18px serif';
-  ctx.textAlign='center';
-  ctx.fillText('^_^', player.x + player.w/2, player.y+30);
-  ctx.restore();
-}
-
-function drawHeart(x,y,size){
-  ctx.font = `${size}px serif`;
-  ctx.textAlign='center';
-  ctx.fillText('❤️', x, y+size/6);
-}
-function drawRain(x,y,size){
-  ctx.font = `${size}px serif`;
-  ctx.textAlign='center';
-  ctx.fillText('💧', x, y+size/6);
-}
-
-function draw(){
-  ctx.clearRect(0,0,W,H);
-  ctx.fillStyle='rgba(255,110,160,0.06)';
-  for(let i=0;i<6;i++){ ctx.beginPath(); ctx.arc(80*i+20,40+i*6,22,0,Math.PI*2); ctx.fill(); }
-
-  for(const o of objects){
-    if(o.kind==='heart') drawHeart(o.x, o.y, o.r+8);
-    else drawRain(o.x, o.y, o.r);
-  }
-
-  drawPlayer();
-
-  for(let i=pops.length-1;i>=0;i--){
-    const p = pops[i];
-    ctx.font='18px sans-serif'; ctx.textAlign='center'; ctx.fillStyle='rgba(0,0,0,'+ (p.life/60) +')';
-    ctx.fillText(p.text, p.x, p.y - (60-p.life)/3);
-    p.life -= 2; if(p.life<=0) pops.splice(i,1);
-  }
-
-  ctx.font='14px sans-serif'; ctx.fillStyle='#666'; ctx.textAlign='right'; ctx.fillText('Target: ' + TARGET_SCORE + ' hearts', W-10, 18);
-
-  if(gameOver){
-    ctx.fillStyle='rgba(0,0,0,0.28)'; ctx.fillRect(0,0,W,H);
-    ctx.fillStyle='white'; ctx.font='28px serif'; ctx.textAlign='center'; ctx.fillText('Game Over', W/2, H/2 - 10);
-  }
-}
-
-function loop(){ update(); draw(); requestAnimationFrame(loop); }
-
-function roundRect(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
-
-window.addEventListener('keydown', e=>{ keys[e.key]=true; if(e.key===' ' || e.key==='Enter'){ tryCatch(); } });
-window.addEventListener('keyup', e=>{ keys[e.key']=false; });
-
-document.getElementById('left').addEventListener('pointerdown', ()=>{ keys['ArrowLeft']=true; });
-document.getElementById('left').addEventListener('pointerup', ()=>{ keys['ArrowLeft']=false; });
-document.getElementById('right').addEventListener('pointerdown', ()=>{ keys['ArrowRight']=true; });
-document.getElementById('right').addEventListener('pointerup', ()=>{ keys['ArrowRight']=false; });
-
-document.getElementById('down').addEventListener('click', tryCatch);
-function tryCatch(){
-  const origW = player.w;
-  player.w = origW + 18;
-  setTimeout(()=> player.w = origW, 120);
-}
-
-let dragging=false;
-canvas.addEventListener('pointerdown', e=>{ dragging=true; moveToPointer(e); });
-canvas.addEventListener('pointermove', e=>{ if(dragging) moveToPointer(e); });
-canvas.addEventListener('pointerup', ()=>{ dragging=false; });
-canvas.addEventListener('pointerleave', ()=>{ dragging=false; });
-function moveToPointer(e){
-  const rect = canvas.getBoundingClientRect();
-  const x = e.clientX - rect.left;
-  player.x = Math.max(6, Math.min(W - player.w - 6, x - player.w/2));
-}
-
-function showWin(){
-  const m = document.getElementById('winModal');
-  m.classList.add('show');
-  burstConfetti();
-}
-
-function showGameOver(){
-  const m = document.getElementById('winModal');
-  m.classList.add('show');
-  document.getElementById('surpriseText').innerHTML = `Oh no — you ran out of tries. But I still love you ❤️`;
-}
-
-document.getElementById('again').addEventListener('click', ()=>{ resetGame(); document.getElementById('winModal').classList.remove('show'); });
-
-function resetGame(){ score=0; misses=0; objects=[]; pops=[]; spawnTimer=0; gameOver=false; gameWon=false; document.getElementById('score').textContent=0; document.getElementById('misses').textContent=0; document.getElementById('surpriseText').innerHTML = SURPRISE_MESSAGE; }
-
-function burstConfetti(){
-  for(let i=0;i<24;i++){
-    setTimeout(()=> spawnConfetti(rand(40,W-40), rand(60, H/2)), i*18);
-  }
-}
-let confs = [];
-function spawnConfetti(x,y){
-  const c = {x,y,vx:rand(-2,2),vy:rand(-4,-1),life:140, col: ['#ff7aa2','#ffd36b','#8de8c9','#a0c4ff'][Math.floor(rand(0,4))]};
-  confs.push(c);
-  const t = setInterval(()=>{
-    for(let i=confs.length-1;i>=0;i--){ const cf=confs[i]; cf.x+=cf.vx; cf.y+=cf.vy; cf.vy+=0.08; cf.life--; if(cf.life<=0) confs.splice(i,1); }
-  },16);
-  (function drawConf(){ if(confs.length>0){ for(const cf of confs){ ctx.fillStyle = cf.col; ctx.fillRect(cf.x, cf.y, 6, 10); } requestAnimationFrame(drawConf); } })();
-}
-
-loop();
-</script></body>
+    gameLoop();
+    movePlayer();
+  </script></body>
 </html>
